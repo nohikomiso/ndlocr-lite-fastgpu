@@ -171,8 +171,9 @@ def build_parser() -> argparse.ArgumentParser:
         choices=("official", "v2", "v1", "ft_v1"),
         default=None,
         help=(
-            "Model profile: 'official'/'v2' (NDLOCR-Lite v2.0.0, default), "
-            "'v1' (NDLOCR-Lite 1.4.0), or 'ft_v1' (light-novel fine-tuned, forces 1.4.0 base)"
+            "Model profile (match scripts/fetch_models.py): "
+            "'v2'/'official' (NDLOCR-Lite 2.0.0, default; handwriting and Latin), "
+            "'v1' (1.4.0 official), or 'ft_v1' (printed fiction, forces 1.4.0 base)"
         ),
     )
     parser.add_argument(
@@ -227,12 +228,12 @@ def _check_runtime_prerequisites(profile: str | None) -> str | None:
             return (
                 "Profile 'ft_v1' requires NDLOCR-Lite 1.4.0 base models "
                 "(not compatible with v2.0.0).\n"
-                "Run: uv run python scripts/fetch_official_models.py --version 1.4.0"
+                "Run: uv run python scripts/fetch_models.py --profile ft_v1"
             )
         if not parseq_dir.is_dir() or not all(p.is_file() for p in parseq_paths):
             return (
                 f"PARSeq ft_v1 weights not found under: {parseq_dir}\n"
-                "Run: uv run python scripts/fetch_ft_models.py"
+                "Run: uv run python scripts/fetch_models.py --profile ft_v1"
             )
         return None
 
@@ -240,14 +241,14 @@ def _check_runtime_prerequisites(profile: str | None) -> str | None:
         if not deim.is_file() or not charset.is_file() or not all(p.is_file() for p in parseq_paths):
             return (
                 "NDLOCR-Lite 1.4.0 weights or charset file not found.\n"
-                "Run: uv run python scripts/fetch_official_models.py --version 1.4.0"
+                "Run: uv run python scripts/fetch_models.py --profile v1"
             )
         return None
 
     if not deim.is_file() or not charset.is_file() or not all(p.is_file() for p in parseq_paths):
         return (
             "NDLOCR-Lite v2.0.0 weights or charset file not found.\n"
-            "Run: uv run python scripts/fetch_official_models.py"
+            "Run: uv run python scripts/fetch_models.py --profile v2"
         )
     return None
 

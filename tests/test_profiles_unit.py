@@ -70,13 +70,13 @@ def test_cli_prerequisite_messages(tmp_path: Path) -> None:
         mock.patch.dict(os.environ, {}, clear=True),
     ):
         msg_v2 = _check_runtime_prerequisites(None)
-        assert msg_v2 is not None and "fetch_official_models.py" in msg_v2
+        assert msg_v2 is not None and "fetch_models.py --profile v2" in msg_v2
 
         msg_v1 = _check_runtime_prerequisites("v1")
-        assert msg_v1 is not None and "--version 1.4.0" in msg_v1
+        assert msg_v1 is not None and "fetch_models.py --profile v1" in msg_v1
 
         msg_ft = _check_runtime_prerequisites("ft_v1")
-        assert msg_ft is not None and "--version 1.4.0" in msg_ft
+        assert msg_ft is not None and "fetch_models.py --profile ft_v1" in msg_ft
 
 
 if __name__ == "__main__":

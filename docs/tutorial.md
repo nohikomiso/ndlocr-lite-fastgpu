@@ -7,7 +7,7 @@
 [README](../README.md) のセットアップ手順に従って、以下が完了している状態から始めます。
 
 1. `uv sync`
-2. `uv run python scripts/fetch_official_models.py`
+2. `uv run python scripts/fetch_models.py --profile v2`（活字の小説なら `--profile ft_v1`。詳細は README のプロファイル表）
 
 まず CLI のヘルプが表示できれば準備完了です。
 
@@ -66,7 +66,7 @@ uv run ndlocr-nextgen \
 |---|---:|---|
 | `--format` | `both` | `--output` 指定時の保存形式（`txt` / `json` / `both`） |
 | `--conf` | `0.25` | レイアウト・行検出の信頼度閾値 |
-| `--profile` | `official` | モデルプロファイル（`official` / `v2`: ver.2.0.0 既定、`v1`: ver.1.4.0、`ft_v1`: 小説向け微調整・1.4.0 ベース強制） |
+| `--profile` | `v2` | 取得時と同じ名前を指定（`ft_v1`: 活字小説、`v1`: 1.4.0 公式、`v2`: 手書き・英文）。未指定時は `v2` |
 | `--no-xy-cut` | `false` | Recursive XY-Cut による読み順解決を無効化し、単純座標ソートにする |
 | `--no-meta` | `false` | 柱（`headers`）とノンブル（`footers`）の認識をスキップする |
 | `--rec-threads` | `4` | 文字認識スレッド数 |
@@ -143,6 +143,6 @@ uv run python examples/03_layout_and_figures.py
 ## よくあるトラブルと対処
 
 - **`NDLOCR-Lite v2.0.0 weights or charset file not found` が出る**:
-  `uv run python scripts/fetch_official_models.py` を実行して `models/official_v2/` にモデルを保存してください（`--profile v1` や `--profile ft_v1` を使う場合は `uv run python scripts/fetch_official_models.py --version 1.4.0` を実行してください）。
+  使うプロファイルに合わせて `uv run python scripts/fetch_models.py --profile v2`（または `ft_v1` / `v1`）を実行してください。
 - **`libcudnn.so` が見つからない等、GPU でエラーになる**:
   通常は `onnxruntime.preload_dlls()` により自動解決されますが、環境依存で失敗する場合は `LD_LIBRARY_PATH` に `.venv/lib/python3.14/site-packages/nvidia/*/lib` を追加してください。

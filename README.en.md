@@ -66,37 +66,23 @@ Because `.python-version` pins `3.14`, `uv sync` installs Python 3.14, creates `
 uv sync
 ```
 
-### 3. Fetch official ONNX weights
+### 3. Fetch weights for one profile
+
+Pick **one** profile. Pass the same name to `--profile` at inference time. The downloader prints the upstream and the CC BY 4.0 license; type `yes` (or pass `--yes`).
+
+| `--profile` | Downloads | Suited to |
+|---|---|---|
+| `ft_v1` | 1.4.0 detector and charset, plus light-novel PARSeq | Printed vertical fiction (small kana). The speed table also used 1.4.0 |
+| `v1` | 1.4.0 official weights only | The same printed material, without the fine-tune |
+| `v2` | 2.0.0 official weights | Handwriting and Latin text. Daisy, HTML tables, and variant-character folding are not implemented here |
 
 ```bash
-uv run python scripts/fetch_official_models.py
+uv run python scripts/fetch_models.py --profile ft_v1
+uv run python scripts/fetch_models.py --profile v2
+uv run python scripts/fetch_models.py --profile v1
 ```
 
-- By default, this downloads **NDLOCR-Lite `2.0.0` (ver.2)** weights and `NDLmoji.yaml` into `models/official_v2/`. Type `yes` to confirm the upstream source and license (CC BY 4.0), or pass `--yes` for non-interactive runs.
-- To fetch **`1.4.0` (ver.1)** instead (required when using `ft_v1`), pass `--version 1.4.0` (or `--v1`), which saves files into `models/official/`:
-
-```bash
-uv run python scripts/fetch_official_models.py --version 1.4.0
-```
-
-### 4. (Optional) Fetch fine-tuned PARSeq weights (`ft_v1`)
-
-An optional PARSeq profile (`ft_v1`) fine-tuned for modern Japanese light novels and vertical-text fiction (small kana, conversational punctuation, symbols) is distributed via GitHub Releases.
-
-> **Warning:** `ft_v1` is built exclusively for **NDLOCR-Lite `1.4.0` (ver.1)** and is **NOT compatible with ver.2 (`2.0.0`) weights**. Selecting `--profile ft_v1` forces the detector (DEIMv2) and charset (`NDLmoji.yaml`) to **ver.1 (`1.4.0`)** automatically. Make sure you also download the `1.4.0` base weights:
-
-```bash
-uv run python scripts/fetch_official_models.py --version 1.4.0
-uv run python scripts/fetch_ft_models.py
-```
-
-Enable it with `--profile ft_v1` (or `NDLOCR_PARSEQ_PROFILE=ft_v1`):
-
-```bash
-uv run ndlocr-nextgen --profile ft_v1 --sourceimg examples/samples/sample_vertical.png
-```
-
-To explicitly run the original `1.4.0` combination, pass `--profile v1`.
+`ft_v1` is built on 1.4.0 only and does not run on v2 ONNX files. `--profile ft_v1` also forces the 1.4.0 detector and charset. The CLI defaults to `v2`; add `--profile ft_v1` when you downloaded the fiction weights.
 
 ## Usage
 
@@ -178,7 +164,7 @@ Set these only when overriding the default `models/official_v2/` (or `models/off
 | `NDLOCR_DEIM_ONNX` | Path to layout detection model (`models/official_v2/deim-s-1024x1024-261124.onnx`, or `models/official/deim-s-1024x1024.onnx` under `v1`/`ft_v1`) |
 | `NDLOCR_CHARSET` | Path to character table (`models/official_v2/NDLmoji.yaml`, or `models/official/NDLmoji.yaml` under `v1`/`ft_v1`) |
 | `NDLOCR_PARSEQ_DIR` | Directory containing the 3 PARSeq ONNX recognition models |
-| `NDLOCR_PARSEQ_PROFILE` | `official` / `v2` (default: NDLOCR-Lite `2.0.0`), `v1` (`1.4.0`), or `ft_v1` (`models/parseq_ft_v1/`, forcing `1.4.0` base weights) |
+| `NDLOCR_PARSEQ_PROFILE` | Same names as `--profile` (`ft_v1` / `v1` / `v2`; unset means `v2`) |
 
 ## Pipeline Overview &amp; Technical Notes
 

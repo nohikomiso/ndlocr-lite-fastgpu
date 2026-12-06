@@ -66,37 +66,23 @@ sudo apt update && sudo apt install -y libturbojpeg libturbojpeg0-dev
 uv sync
 ```
 
-### 3. 公式モデルの取得
+### 3. モデルの取得（プロファイルを指定）
+
+用途に合わせて **1 つ** 指定して取得します。推論時の `--profile` は、ここで指定した名前と揃えてください。取得前に配布元とライセンス（CC BY 4.0）の確認が出るので `yes` と入力します（省略するときは `--yes`）。
+
+| `--profile` | 取得するもの | 向いている資料 |
+|---|---|---|
+| `ft_v1` | 1.4.0 の検出・文字表 + 小説向け PARSeq | 活字の縦書き小説・ライトノベル（小書き仮名）。速度計測も 1.4.0 |
+| `v1` | 1.4.0 公式のみ | 上と同じ活字資料で、微調整なしの公式重みを使うとき |
+| `v2` | 2.0.0 公式 | 手書き・英文。デイジー・表の HTML・異体字包摂は未実装 |
 
 ```bash
-uv run python scripts/fetch_official_models.py
+uv run python scripts/fetch_models.py --profile ft_v1
+uv run python scripts/fetch_models.py --profile v2
+uv run python scripts/fetch_models.py --profile v1
 ```
 
-- デフォルトでは最新版の **NDLOCR-Lite `2.0.0`（ver.2）** のモデルと文字表（`NDLmoji.yaml`）を `models/official_v2/` に取得します。取得前にモデル配布元とライセンス（CC BY 4.0）の確認が表示されるため、`yes` を入力してください（確認を省略する場合は `--yes`）。
-- 従来の **`1.4.0`（ver.1）** を使いたい場合（または下記の `ft_v1` を使う場合）は `--version 1.4.0`（または `--v1`）を指定してください（`models/official/` に保存されます）：
-
-```bash
-uv run python scripts/fetch_official_models.py --version 1.4.0
-```
-
-### 4. （任意）ライトノベル向け微調整モデル（`ft_v1`）の取得
-
-現代日本語の小説・ライトノベル（小書き仮名・記号・会話文など）向けに PARSeq 重みをファインチューニングしたオプションプロファイル（`ft_v1`）を GitHub Releases から取得できます。
-
-> **Warning（重要）:** `ft_v1` は **NDLOCR-Lite `1.4.0`（ver.1）専用** の派生モデルであり、**ver.2（`2.0.0`）のモデルとは互換性がなく動作しません**。`--profile ft_v1` を指定した場合は検出モデル（DEIMv2）と文字表（`NDLmoji.yaml`）も **自動的にバージョン 1（`1.4.0`）を強制使用** するため、あらかじめ `1.4.0` のベースモデルを取得してください。
-
-```bash
-uv run python scripts/fetch_official_models.py --version 1.4.0
-uv run python scripts/fetch_ft_models.py
-```
-
-使用時は `--profile ft_v1`（または環境変数 `NDLOCR_PARSEQ_PROFILE=ft_v1`）を指定します。
-
-```bash
-uv run ndlocr-nextgen --profile ft_v1 --sourceimg examples/samples/sample_vertical.png
-```
-
-公式の `1.4.0` オリジナル組み合わせを明示的に使いたい場合は `--profile v1` を指定します。
+`ft_v1` は 1.4.0 専用です。v2 の ONNX とは組み合わせられず、`--profile ft_v1` を付けると検出器と文字表も 1.4.0 になります。引数なしの CLI は `v2` です。小説向けに取得した場合は実行時に `--profile ft_v1` を付けてください。
 
 ## 使い方
 
@@ -179,7 +165,7 @@ for res in results:
 | `NDLOCR_DEIM_ONNX` | レイアウト検出モデル（既定: `models/official_v2/deim-s-1024x1024-261124.onnx`、`v1`/`ft_v1` 時: `models/official/deim-s-1024x1024.onnx`）のパス |
 | `NDLOCR_CHARSET` | 文字表（既定: `models/official_v2/NDLmoji.yaml`、`v1`/`ft_v1` 時: `models/official/NDLmoji.yaml`）のパス |
 | `NDLOCR_PARSEQ_DIR` | 文字認識用 PARSeq ONNX 3 モデルを格納したディレクトリ |
-| `NDLOCR_PARSEQ_PROFILE` | `official` / `v2`（既定: NDLOCR-Lite `2.0.0`）、`v1`（`1.4.0`）、`ft_v1`（`models/parseq_ft_v1/` ＋ `1.4.0` ベースを強制使用） |
+| `NDLOCR_PARSEQ_PROFILE` | `--profile` と同じ（`ft_v1` / `v1` / `v2`。未設定時は `v2`） |
 
 ## 処理フローと技術補足
 
