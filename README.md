@@ -75,6 +75,20 @@ bash scripts/build_fast_cv.sh
 - `fetch_official_models.py`: 取得前にモデル配布元とライセンス（CC BY 4.0）の確認が表示されます。同意する場合は `yes` を入力してください（確認を省略する場合は `--yes`）。取得されたファイルは `models/official/` に保存されます。
 - `build_fast_cv.sh`: 行画像の回転・リサイズ用ラッパー `build/libfast_cv.so` をビルドします。
 
+### 4. （任意）ライトノベル向け微調整モデル（`ft_v1`）の取得
+
+現代日本語の小説・ライトノベル（小書き仮名・記号・会話文など）向けに PARSeq 重みをファインチューニングしたオプションプロファイル（`ft_v1`）を GitHub Releases から取得できます（公式の `DEIM` 検出モデルと `NDLmoji.yaml` は引き続き使用するため、手順 3 も必要です）。
+
+```bash
+uv run python scripts/fetch_ft_models.py
+```
+
+使用時は `--profile ft_v1`（または環境変数 `NDLOCR_PARSEQ_PROFILE=ft_v1`）を指定します。
+
+```bash
+uv run ndlocr-nextgen --profile ft_v1 --sourceimg examples/samples/sample_vertical.png
+```
+
 ## 使い方
 
 > **Note:** パッケージ・リポジトリ名は `ndlocr-lite-fastgpu` ですが、Python のインポート名は `ndlocr_nextgen` です。コマンド実行時は `uv run ...`（または `source .venv/bin/activate` 後の直接実行）を使用します。
@@ -177,7 +191,8 @@ for res in results:
 ## ライセンスとクレジット
 
 - **ソースコード**: [MIT License](LICENSE)
-- **学習済みモデル・文字表（`NDLmoji.yaml`）**: 国立国会図書館による [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja)（本リポジトリには同梱していません。モデルを再配布する場合は著作権表示・ライセンス・改変の有無・配布元 URL を明記してください）
+- **公式学習済みモデル・文字表（`NDLmoji.yaml`）**: 国立国会図書館（[`ndl-lab/ndlocr-lite`](https://github.com/ndl-lab/ndlocr-lite) `1.4.0`）による [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja)（本リポジトリには同梱していません）
+- **微調整済み PARSeq モデル（`ft_v1`）**: 上記の国立国会図書館 NDLOCR-Lite `1.4.0` 学習済みモデルを基に、現代日本語の小説・ライトノベル（小書き仮名・記号・会話文など）向けにファインチューニング（改変）した派生モデルであり、同じく [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja) で配布しています（学習に使用した元書籍データ等は一切含みません）。モデルを再配布する場合は著作権表示・ライセンス・改変の有無・配布元 URL を明記してください。
 
 ### 参照
 

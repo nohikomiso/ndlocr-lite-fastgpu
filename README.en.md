@@ -75,6 +75,20 @@ bash scripts/build_fast_cv.sh
 - `fetch_official_models.py`: Displays the upstream source and license (CC BY 4.0) before downloading into `models/official/`. Type `yes` to confirm (or pass `--yes` for non-interactive runs).
 - `build_fast_cv.sh`: Compiles `build/libfast_cv.so` for fast line rotation and resizing.
 
+### 4. (Optional) Fetch fine-tuned PARSeq weights (`ft_v1`)
+
+An optional PARSeq profile (`ft_v1`) fine-tuned for modern Japanese light novels and vertical-text fiction (small kana, conversational punctuation, symbols) is distributed via GitHub Releases. Step 3 is still required for the base DEIM detector and `NDLmoji.yaml` charset.
+
+```bash
+uv run python scripts/fetch_ft_models.py
+```
+
+Enable it with `--profile ft_v1` (or `NDLOCR_PARSEQ_PROFILE=ft_v1`):
+
+```bash
+uv run ndlocr-nextgen --profile ft_v1 --sourceimg examples/samples/sample_vertical.png
+```
+
 ## Usage
 
 > **Note:** The repository/package name is `ndlocr-lite-fastgpu`, while the Python import name is `ndlocr_nextgen`. Run commands with `uv run ...` (or activate `.venv`).
@@ -176,7 +190,8 @@ Set these only when overriding the default `models/official/` paths:
 ## License &amp; Credits
 
 - **Source Code**: [MIT License](LICENSE)
-- **Pretrained Weights &amp; Charset (`NDLmoji.yaml`)**: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) by the National Diet Library (not bundled in this repository; follow CC BY 4.0 attribution terms if redistributing weights).
+- **Official Pretrained Weights &amp; Charset (`NDLmoji.yaml`)**: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) by the National Diet Library ([`ndl-lab/ndlocr-lite`](https://github.com/ndl-lab/ndlocr-lite) `1.4.0`, not bundled in this repository).
+- **Fine-Tuned PARSeq Weights (`ft_v1`)**: Derived from the National Diet Library NDLOCR-Lite `1.4.0` weights with fine-tuning modifications for modern Japanese fiction and light novels (small kana, symbols, conversational text). Distributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) via GitHub Releases (contains weights only; no source books or training corpora are included). When redistributing weights, retain attribution, license, modification notice, and upstream URLs.
 
 ### References
 
