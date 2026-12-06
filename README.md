@@ -1,5 +1,11 @@
 # NDLOCR-Lite fastGPU
 
+**日本語** | [English](README.en.md)
+
+[![Python 3.14t](https://img.shields.io/badge/Python-3.14t_(free--threaded)-3776AB?logo=python&logoColor=white)](.python-version)
+[![ONNX Runtime CUDA](https://img.shields.io/badge/ONNX_Runtime-CUDA-76B900?logo=nvidia&logoColor=white)](pyproject.toml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 国立国会図書館の [NDLOCR-Lite](https://github.com/ndl-lab/ndlocr-lite) が公開している学習済み ONNX モデルを、NVIDIA GPU と Python 3.14 Free-Threaded（`3.14t`）上で高速推論する OCR エンジンです。
 
 > **Note:** 本リポジトリは国立国会図書館の公式ソフトウェアではありません。本家のフォークではなく、推論パイプラインを GPU・並列実行向けに独自実装したものです。
