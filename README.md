@@ -38,10 +38,10 @@
 
 ## 動作要件
 
-- **OS**: Ubuntu 24.04（Linux）
+- **OS**: Ubuntu 24.04（Linux・検証済み）／Windows（`win_amd64` wheel 対応・実機未検証）
 - **GPU**: CUDA 対応 NVIDIA GPU（NVIDIA ドライバ導入済み）
 - **Python**: Python 3.14 — [uv](https://docs.astral.sh/uv/) で自動導入します
-- **任意高速化パッケージ**: `libturbojpeg`, `libturbojpeg0-dev`（未導入時は Pillow へフォールバック。C++ コンパイラや `libopencv-dev` は不要です）
+- **任意高速化パッケージ**: `libturbojpeg`, `libturbojpeg0-dev`（Linux のみ任意。未導入時は Pillow へフォールバック。C++ コンパイラや `libopencv-dev` は不要です）
 
 ## セットアップ
 

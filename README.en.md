@@ -38,10 +38,10 @@ End-to-end comparison on a full 350-page paperback book scan using the exact sam
 
 ## Requirements
 
-- **OS**: Ubuntu 24.04 (Linux)
+- **OS**: Ubuntu 24.04 (Linux, tested) / Windows (`win_amd64` wheels resolved, untested)
 - **GPU**: CUDA-capable NVIDIA GPU with drivers installed
 - **Python**: Python 3.14 — installed automatically via [uv](https://docs.astral.sh/uv/)
-- **Optional speedup**: `libturbojpeg`, `libturbojpeg0-dev` (falls back to Pillow if omitted; no C++ compiler or `libopencv-dev` is required)
+- **Optional speedup**: `libturbojpeg`, `libturbojpeg0-dev` (optional on Linux; falls back to Pillow if omitted; no C++ compiler or `libopencv-dev` is required)
 
 ## Setup
 

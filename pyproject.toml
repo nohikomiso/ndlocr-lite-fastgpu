@@ -1,6 +1,6 @@
 [project]
 name = "ndlocr-lite-fastgpu"
-version = "0.1.0"
+version = "0.2.0"
 description = "NDLOCR-Lite fastGPU: a GPU pipeline for National Diet Library NDLOCR-Lite weights. Not an official NDL product."
 readme = "README.md"
 authors = [
