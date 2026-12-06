@@ -168,9 +168,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--profile",
-        choices=("official", "ft_v1"),
+        choices=("official", "v2", "v1", "ft_v1"),
         default=None,
-        help="PARSeq model profile (default: official or NDLOCR_PARSEQ_PROFILE)",
+        help=(
+            "Model profile: 'official'/'v2' (NDLOCR-Lite v2.0.0, default), "
+            "'v1' (NDLOCR-Lite 1.4.0), or 'ft_v1' (light-novel fine-tuned, forces 1.4.0 base)"
+        ),
     )
     parser.add_argument(
         "--no-xy-cut",
@@ -204,19 +207,48 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def _check_runtime_prerequisites(profile: str | None) -> str | None:
-    from ndlocr_nextgen.paths import charset_path, deim_model_path
+    from ndlocr_nextgen.paths import (
+        charset_path,
+        deim_model_path,
+        normalize_profile,
+        parseq_model_paths,
+    )
 
-    deim = deim_model_path()
-    charset = charset_path()
-    if not deim.is_file() or not charset.is_file():
+    try:
+        resolved = normalize_profile(profile)
+        deim = deim_model_path(profile=profile)
+        charset = charset_path(profile=profile)
+        _, parseq_dir, parseq_paths = parseq_model_paths(profile=profile)
+    except ValueError as exc:
+        return str(exc)
+
+    if resolved == "ft_v1":
+        if not deim.is_file() or not charset.is_file():
+            return (
+                "Profile 'ft_v1' requires NDLOCR-Lite 1.4.0 base models "
+                "(not compatible with v2.0.0).\n"
+                "Run: uv run python scripts/fetch_official_models.py --version 1.4.0"
+            )
+        if not parseq_dir.is_dir() or not all(p.is_file() for p in parseq_paths):
+            return (
+                f"PARSeq ft_v1 weights not found under: {parseq_dir}\n"
+                "Run: uv run python scripts/fetch_ft_models.py"
+            )
+        return None
+
+    if resolved == "v1":
+        if not deim.is_file() or not charset.is_file() or not all(p.is_file() for p in parseq_paths):
+            return (
+                "NDLOCR-Lite 1.4.0 weights or charset file not found.\n"
+                "Run: uv run python scripts/fetch_official_models.py --version 1.4.0"
+            )
+        return None
+
+    if not deim.is_file() or not charset.is_file() or not all(p.is_file() for p in parseq_paths):
         return (
-            "Official NDLOCR-Lite weights or charset file not found.\n"
+            "NDLOCR-Lite v2.0.0 weights or charset file not found.\n"
             "Run: uv run python scripts/fetch_official_models.py"
         )
-    if profile == "ft_v1":
-        from ndlocr_nextgen.paths import FT_V1_MODEL_DIR
-        if not FT_V1_MODEL_DIR.is_dir():
-            return f"PARSeq ft_v1 model directory not found: {FT_V1_MODEL_DIR}"
     return None
 
 

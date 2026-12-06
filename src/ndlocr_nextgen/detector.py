@@ -31,8 +31,9 @@ class PureDEIMDetector:
         device_id: int = 0,
         conf_threshold: float = 0.25,
         input_size: int = 800,
+        profile: str | None = None,
     ) -> None:
-        self.model_path = str(model_path or deim_model_path())
+        self.model_path = str(model_path or deim_model_path(profile=profile))
         self.conf_threshold = conf_threshold
         self.input_size = input_size
 

@@ -16,26 +16,21 @@ if hasattr(ort, "preload_dlls"):
 
 from ndlocr_nextgen.cv_ops import cv_rotate_90_ccw, cv_resize_bilinear
 from ndlocr_nextgen.decoder import NDLmojiDecoder
-from ndlocr_nextgen.paths import FT_V1_MODEL_DIR, OFFICIAL_MODEL_DIR
+from ndlocr_nextgen.paths import (
+    DEFAULT_PROFILE,
+    normalize_profile,
+    parseq_model_paths,
+)
 
-DEFAULT_PARSEQ_PROFILE = "official"
+DEFAULT_PARSEQ_PROFILE = DEFAULT_PROFILE
 
 
 def resolve_parseq_model_dir(
     profile: str | None = None,
     model_dir: str | Path | None = None,
 ) -> tuple[str, Path]:
-    if model_dir is not None:
-        return "custom", Path(model_dir)
-    env_dir = os.environ.get("NDLOCR_PARSEQ_DIR", "").strip()
-    if env_dir:
-        return "custom_env", Path(env_dir)
-    prof = (profile or os.environ.get("NDLOCR_PARSEQ_PROFILE", "") or DEFAULT_PARSEQ_PROFILE).strip()
-    if prof == "ft_v1":
-        return "ft_v1", FT_V1_MODEL_DIR
-    if prof == "official":
-        return "official", OFFICIAL_MODEL_DIR
-    raise ValueError(f"Unknown PARSeq profile: {prof!r} (expected 'official' or 'ft_v1')")
+    resolved_profile, base, _ = parseq_model_paths(profile=profile, model_dir=model_dir)
+    return resolved_profile, base
 
 
 class PurePARSeqRecognizer:
@@ -55,25 +50,16 @@ class PurePARSeqRecognizer:
         profile: str | None = None,
         model_dir: str | Path | None = None,
     ) -> None:
-        resolved_profile, base = resolve_parseq_model_dir(profile=profile, model_dir=model_dir)
+        resolved_profile, base, default_paths = parseq_model_paths(
+            profile=profile, model_dir=model_dir
+        )
         self.model_profile = resolved_profile
         self.model_dir = base
-        self.model30_path = Path(
-            model30_path
-            or base
-            / "parseq-ndl-24x256-30-tiny-189epoch-tegaki3-r8data-202604.onnx"
-        )
-        self.model50_path = Path(
-            model50_path
-            or base
-            / "parseq-ndl-24x384-50-tiny-300epoch-tegaki3-r8data-202604.onnx"
-        )
-        self.model100_path = Path(
-            model100_path
-            or base
-            / "parseq-ndl-24x768-100-tiny-153epoch-tegaki3-r8data-202604.onnx"
-        )
-        self.decoder = NDLmojiDecoder(charset_path)
+        self.model30_path = Path(model30_path or default_paths[0])
+        self.model50_path = Path(model50_path or default_paths[1])
+        self.model100_path = Path(model100_path or default_paths[2])
+        decoder_profile = normalize_profile(profile) if resolved_profile in ("official", "v1", "ft_v1") else profile
+        self.decoder = NDLmojiDecoder(charset_path, profile=decoder_profile)
         self.num_threads = num_threads
 
         # Session options

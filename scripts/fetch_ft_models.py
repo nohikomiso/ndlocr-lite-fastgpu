@@ -47,7 +47,9 @@ NOTICE = f"""\
   改変の有無          : あり（上記用途向けのファインチューニング重み）
 
 取得先は models/parseq_ft_v1/ です。git には入れません。
-※ DEIMv2 検出モデルと文字表（NDLmoji.yaml）は別途 scripts/fetch_official_models.py で取得してください。
+※ 注意: ft_v1 は NDLOCR-Lite 1.4.0 専用であり、ver.2 (2.0.0) のモデルでは動作しません。
+   --profile ft_v1 指定時は自動的にバージョン 1 (1.4.0) の DEIMv2・文字表を強制使用します。
+   未取得の場合は `uv run python scripts/fetch_official_models.py --version 1.4.0` を実行してください。
 """
 
 

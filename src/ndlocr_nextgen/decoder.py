@@ -11,9 +11,13 @@ from ndlocr_nextgen.paths import charset_path as default_charset_path
 class NDLmojiDecoder:
     """Fast character decoder using NDLmoji dictionary."""
 
-    def __init__(self, charset_path: str | Path | None = None) -> None:
+    def __init__(
+        self,
+        charset_path: str | Path | None = None,
+        profile: str | None = None,
+    ) -> None:
         if charset_path is None:
-            charset_path = default_charset_path()
+            charset_path = default_charset_path(profile=profile)
         self.charset_path = Path(charset_path)
         with open(self.charset_path, encoding="utf-8") as f:
             data = yaml.safe_load(f)

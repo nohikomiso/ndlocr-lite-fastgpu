@@ -66,7 +66,7 @@ uv run ndlocr-nextgen \
 |---|---:|---|
 | `--format` | `both` | `--output` 指定時の保存形式（`txt` / `json` / `both`） |
 | `--conf` | `0.25` | レイアウト・行検出の信頼度閾値 |
-| `--profile` | `official` | PARSeq モデルプロファイル（`official` / `ft_v1`） |
+| `--profile` | `official` | モデルプロファイル（`official` / `v2`: ver.2.0.0 既定、`v1`: ver.1.4.0、`ft_v1`: 小説向け微調整・1.4.0 ベース強制） |
 | `--no-xy-cut` | `false` | Recursive XY-Cut による読み順解決を無効化し、単純座標ソートにする |
 | `--no-meta` | `false` | 柱（`headers`）とノンブル（`footers`）の認識をスキップする |
 | `--rec-threads` | `4` | 文字認識スレッド数 |
@@ -142,7 +142,7 @@ uv run python examples/03_layout_and_figures.py
 
 ## よくあるトラブルと対処
 
-- **`Official NDLOCR-Lite weights or charset file not found` が出る**:
-  `uv run python scripts/fetch_official_models.py` を実行して `models/official/` にモデルを保存してください。
+- **`NDLOCR-Lite v2.0.0 weights or charset file not found` が出る**:
+  `uv run python scripts/fetch_official_models.py` を実行して `models/official_v2/` にモデルを保存してください（`--profile v1` や `--profile ft_v1` を使う場合は `uv run python scripts/fetch_official_models.py --version 1.4.0` を実行してください）。
 - **`libcudnn.so` が見つからない等、GPU でエラーになる**:
   通常は `onnxruntime.preload_dlls()` により自動解決されますが、環境依存で失敗する場合は `LD_LIBRARY_PATH` に `.venv/lib/python3.14/site-packages/nvidia/*/lib` を追加してください。

@@ -72,13 +72,21 @@ uv sync
 uv run python scripts/fetch_official_models.py
 ```
 
-- `fetch_official_models.py`: 取得前にモデル配布元とライセンス（CC BY 4.0）の確認が表示されます。同意する場合は `yes` を入力してください（確認を省略する場合は `--yes`）。取得されたファイルは `models/official/` に保存されます。
+- デフォルトでは最新版の **NDLOCR-Lite `2.0.0`（ver.2）** のモデルと文字表（`NDLmoji.yaml`）を `models/official_v2/` に取得します。取得前にモデル配布元とライセンス（CC BY 4.0）の確認が表示されるため、`yes` を入力してください（確認を省略する場合は `--yes`）。
+- 従来の **`1.4.0`（ver.1）** を使いたい場合（または下記の `ft_v1` を使う場合）は `--version 1.4.0`（または `--v1`）を指定してください（`models/official/` に保存されます）：
+
+```bash
+uv run python scripts/fetch_official_models.py --version 1.4.0
+```
 
 ### 4. （任意）ライトノベル向け微調整モデル（`ft_v1`）の取得
 
-現代日本語の小説・ライトノベル（小書き仮名・記号・会話文など）向けに PARSeq 重みをファインチューニングしたオプションプロファイル（`ft_v1`）を GitHub Releases から取得できます（公式の `DEIM` 検出モデルと `NDLmoji.yaml` は引き続き使用するため、手順 3 も必要です）。
+現代日本語の小説・ライトノベル（小書き仮名・記号・会話文など）向けに PARSeq 重みをファインチューニングしたオプションプロファイル（`ft_v1`）を GitHub Releases から取得できます。
+
+> **Warning（重要）:** `ft_v1` は **NDLOCR-Lite `1.4.0`（ver.1）専用** の派生モデルであり、**ver.2（`2.0.0`）のモデルとは互換性がなく動作しません**。`--profile ft_v1` を指定した場合は検出モデル（DEIMv2）と文字表（`NDLmoji.yaml`）も **自動的にバージョン 1（`1.4.0`）を強制使用** するため、あらかじめ `1.4.0` のベースモデルを取得してください。
 
 ```bash
+uv run python scripts/fetch_official_models.py --version 1.4.0
 uv run python scripts/fetch_ft_models.py
 ```
 
@@ -87,6 +95,8 @@ uv run python scripts/fetch_ft_models.py
 ```bash
 uv run ndlocr-nextgen --profile ft_v1 --sourceimg examples/samples/sample_vertical.png
 ```
+
+公式の `1.4.0` オリジナル組み合わせを明示的に使いたい場合は `--profile v1` を指定します。
 
 ## 使い方
 
@@ -162,14 +172,14 @@ for res in results:
 
 ## 環境変数（モデルパスの変更）
 
-モデルの配置先を標準の `models/official/` から変更する場合のみ設定してください。
+モデルの配置先を標準の `models/official_v2/`（`v1` / `ft_v1` の場合は `models/official/`）から変更する場合のみ設定してください。
 
 | 変数名 | 既定値 / 役割 |
 |---|---|
-| `NDLOCR_DEIM_ONNX` | レイアウト検出モデル（`models/official/deim-s-1024x1024.onnx`）のパス |
-| `NDLOCR_CHARSET` | 文字表（`models/official/NDLmoji.yaml`）のパス |
+| `NDLOCR_DEIM_ONNX` | レイアウト検出モデル（既定: `models/official_v2/deim-s-1024x1024-261124.onnx`、`v1`/`ft_v1` 時: `models/official/deim-s-1024x1024.onnx`）のパス |
+| `NDLOCR_CHARSET` | 文字表（既定: `models/official_v2/NDLmoji.yaml`、`v1`/`ft_v1` 時: `models/official/NDLmoji.yaml`）のパス |
 | `NDLOCR_PARSEQ_DIR` | 文字認識用 PARSeq ONNX 3 モデルを格納したディレクトリ |
-| `NDLOCR_PARSEQ_PROFILE` | `official`（既定）または独自配置先 `ft_v1`（`models/parseq_ft_v1/`） |
+| `NDLOCR_PARSEQ_PROFILE` | `official` / `v2`（既定: NDLOCR-Lite `2.0.0`）、`v1`（`1.4.0`）、`ft_v1`（`models/parseq_ft_v1/` ＋ `1.4.0` ベースを強制使用） |
 
 ## 処理フローと技術補足
 
@@ -179,9 +189,10 @@ for res in results:
 4. **文字認識（GPU）**: 予測文字数に応じて 3 種の PARSeq ONNX（30 / 50 / 100 文字枠）をカスケード実行
 
 <details>
-<summary>実装上の補足（モデルタグ固定・CUDA ライブラリパス）</summary>
+<summary>実装上の補足（NDLOCR-Lite v2.0.0 / v1.4.0 対応・CUDA ライブラリパス）</summary>
 
-- **モデルタグを `1.4.0` に固定している理由**: `ndl-lab/ndlocr-lite` の `2.0.0` 以降は ONNX ファイル名が変更されているため、`fetch_official_models.py` は本ランタイムが参照するファイル名と一致する `1.4.0` から必要な 5 ファイルのみを取得します。
+- **NDLOCR-Lite `2.0.0`（ver.2）の扱い**: 既定プロファイル（`official` / `v2`）は `2.0.0` のレイアウト検出（DEIMv2）・文字認識（PARSeq 3 段）・文字表（`NDLmoji.yaml`）のオリジナル組み合わせで動作します（表構造推定・テキストデイジー・異体字包摂等の v2 追加機能は未実装）。
+- **`ft_v1`（小説向け微調整モデル）と `1.4.0` の強制**: `ft_v1` は `1.4.0` の重みをベースに調整しているため `2.0.0` とは互換性がなく動作しません。`--profile ft_v1` 指定時は環境変数 `NDLOCR_DEIM_ONNX` で v2 モデルが指定されていても拒否し、`1.4.0` ベースモデルを強制使用します。
 - **CUDA 共有ライブラリが見つからないエラーが出る場合**: 既定では `onnxruntime-gpu[cuda,cudnn]` と起動時の `onnxruntime.preload_dlls()` により自動でロードされます。環境依存で認識されない場合のみ、`LD_LIBRARY_PATH` に `.venv/lib/python3.14/site-packages/nvidia/*/lib` を追加してください。
 
 </details>
@@ -189,7 +200,7 @@ for res in results:
 ## ライセンスとクレジット
 
 - **ソースコード**: [MIT License](LICENSE)
-- **公式学習済みモデル・文字表（`NDLmoji.yaml`）**: 国立国会図書館（[`ndl-lab/ndlocr-lite`](https://github.com/ndl-lab/ndlocr-lite) `1.4.0`）による [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja)（本リポジトリには同梱していません）
+- **公式学習済みモデル・文字表（`NDLmoji.yaml`）**: 国立国会図書館（[`ndl-lab/ndlocr-lite`](https://github.com/ndl-lab/ndlocr-lite) `2.0.0` / `1.4.0`）による [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja)（本リポジトリには同梱していません）
 - **微調整済み PARSeq モデル（`ft_v1`）**: 上記の国立国会図書館 NDLOCR-Lite `1.4.0` 学習済みモデルを基に、現代日本語の小説・ライトノベル（小書き仮名・記号・会話文など）向けにファインチューニング（改変）した派生モデルであり、同じく [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja) で配布しています（学習に使用した元書籍データ等は一切含みません）。モデルを再配布する場合は著作権表示・ライセンス・改変の有無・配布元 URL を明記してください。
 
 ### 参照

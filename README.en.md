@@ -72,13 +72,21 @@ uv sync
 uv run python scripts/fetch_official_models.py
 ```
 
-- `fetch_official_models.py`: Displays the upstream source and license (CC BY 4.0) before downloading into `models/official/`. Type `yes` to confirm (or pass `--yes` for non-interactive runs).
+- By default, this downloads **NDLOCR-Lite `2.0.0` (ver.2)** weights and `NDLmoji.yaml` into `models/official_v2/`. Type `yes` to confirm the upstream source and license (CC BY 4.0), or pass `--yes` for non-interactive runs.
+- To fetch **`1.4.0` (ver.1)** instead (required when using `ft_v1`), pass `--version 1.4.0` (or `--v1`), which saves files into `models/official/`:
+
+```bash
+uv run python scripts/fetch_official_models.py --version 1.4.0
+```
 
 ### 4. (Optional) Fetch fine-tuned PARSeq weights (`ft_v1`)
 
-An optional PARSeq profile (`ft_v1`) fine-tuned for modern Japanese light novels and vertical-text fiction (small kana, conversational punctuation, symbols) is distributed via GitHub Releases. Step 3 is still required for the base DEIM detector and `NDLmoji.yaml` charset.
+An optional PARSeq profile (`ft_v1`) fine-tuned for modern Japanese light novels and vertical-text fiction (small kana, conversational punctuation, symbols) is distributed via GitHub Releases.
+
+> **Warning:** `ft_v1` is built exclusively for **NDLOCR-Lite `1.4.0` (ver.1)** and is **NOT compatible with ver.2 (`2.0.0`) weights**. Selecting `--profile ft_v1` forces the detector (DEIMv2) and charset (`NDLmoji.yaml`) to **ver.1 (`1.4.0`)** automatically. Make sure you also download the `1.4.0` base weights:
 
 ```bash
+uv run python scripts/fetch_official_models.py --version 1.4.0
 uv run python scripts/fetch_ft_models.py
 ```
 
@@ -87,6 +95,8 @@ Enable it with `--profile ft_v1` (or `NDLOCR_PARSEQ_PROFILE=ft_v1`):
 ```bash
 uv run ndlocr-nextgen --profile ft_v1 --sourceimg examples/samples/sample_vertical.png
 ```
+
+To explicitly run the original `1.4.0` combination, pass `--profile v1`.
 
 ## Usage
 
@@ -161,14 +171,14 @@ for res in results:
 
 ## Environment Variables (Custom Model Paths)
 
-Set these only when overriding the default `models/official/` paths:
+Set these only when overriding the default `models/official_v2/` (or `models/official/` for `v1`/`ft_v1`) paths:
 
 | Variable | Default / Purpose |
 |---|---|
-| `NDLOCR_DEIM_ONNX` | Path to layout detection model (`models/official/deim-s-1024x1024.onnx`) |
-| `NDLOCR_CHARSET` | Path to character table (`models/official/NDLmoji.yaml`) |
+| `NDLOCR_DEIM_ONNX` | Path to layout detection model (`models/official_v2/deim-s-1024x1024-261124.onnx`, or `models/official/deim-s-1024x1024.onnx` under `v1`/`ft_v1`) |
+| `NDLOCR_CHARSET` | Path to character table (`models/official_v2/NDLmoji.yaml`, or `models/official/NDLmoji.yaml` under `v1`/`ft_v1`) |
 | `NDLOCR_PARSEQ_DIR` | Directory containing the 3 PARSeq ONNX recognition models |
-| `NDLOCR_PARSEQ_PROFILE` | `official` (default) or `ft_v1` (`models/parseq_ft_v1/`) |
+| `NDLOCR_PARSEQ_PROFILE` | `official` / `v2` (default: NDLOCR-Lite `2.0.0`), `v1` (`1.4.0`), or `ft_v1` (`models/parseq_ft_v1/`, forcing `1.4.0` base weights) |
 
 ## Pipeline Overview &amp; Technical Notes
 
@@ -178,9 +188,10 @@ Set these only when overriding the default `models/official/` paths:
 4. **Text Recognition (GPU)**: Routes each line crop to the 30 / 50 / 100-character PARSeq ONNX model based on predicted character count.
 
 <details>
-<summary>Implementation notes (pinned model tag, CUDA preload)</summary>
+<summary>Implementation notes (v2.0.0 / v1.4.0 support, CUDA preload)</summary>
 
-- **Why weights are fetched from tag `1.4.0`**: `ndl-lab/ndlocr-lite` changed ONNX filenames in `2.0.0+`, so `fetch_official_models.py` pulls the 5 matching files from `1.4.0`.
+- **NDLOCR-Lite `2.0.0` (ver.2) support**: The default profile (`official` / `v2`) runs with the official `2.0.0` DEIMv2, 3-stage PARSeq (`261124`), and `NDLmoji.yaml` combination (v2-only features such as `tablecenternet` HTML table extraction, Text DAISY, and character variant normalization are not implemented).
+- **Forcing `1.4.0` for `ft_v1`**: Because `ft_v1` was fine-tuned on `1.4.0` weights, it is incompatible with `2.0.0`. Selecting `--profile ft_v1` forces `1.4.0` DEIM/charset weights and rejects overriding `NDLOCR_DEIM_ONNX` with `2.0.0` weights.
 - **If CUDA shared libraries fail to load**: `onnxruntime.preload_dlls()` normally loads the wheel-bundled CUDA/cuDNN libraries automatically. If your environment still cannot locate them, prepend `.venv/lib/python3.14/site-packages/nvidia/*/lib` to `LD_LIBRARY_PATH`.
 
 </details>
@@ -188,7 +199,7 @@ Set these only when overriding the default `models/official/` paths:
 ## License &amp; Credits
 
 - **Source Code**: [MIT License](LICENSE)
-- **Official Pretrained Weights &amp; Charset (`NDLmoji.yaml`)**: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) by the National Diet Library ([`ndl-lab/ndlocr-lite`](https://github.com/ndl-lab/ndlocr-lite) `1.4.0`, not bundled in this repository).
+- **Official Pretrained Weights &amp; Charset (`NDLmoji.yaml`)**: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) by the National Diet Library ([`ndl-lab/ndlocr-lite`](https://github.com/ndl-lab/ndlocr-lite) `2.0.0` / `1.4.0`, not bundled in this repository).
 - **Fine-Tuned PARSeq Weights (`ft_v1`)**: Derived from the National Diet Library NDLOCR-Lite `1.4.0` weights with fine-tuning modifications for modern Japanese fiction and light novels (small kana, symbols, conversational text). Distributed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) via GitHub Releases (contains weights only; no source books or training corpora are included). When redistributing weights, retain attribution, license, modification notice, and upstream URLs.
 
 ### References

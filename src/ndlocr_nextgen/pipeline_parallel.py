@@ -95,6 +95,7 @@ class ParallelNextGenPipeline:
         self.detector = PureDEIMDetector(
             model_path=det_model_path,
             conf_threshold=conf_threshold,
+            profile=parseq_profile,
         )
         self.recognizer = PurePARSeqRecognizer(
             num_threads=rec_threads,
