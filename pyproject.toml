@@ -1,0 +1,28 @@
+[project]
+name = "ndlocr-lite-fastgpu"
+version = "0.1.0"
+description = "NDLOCR-Lite fastGPU: a GPU pipeline for National Diet Library NDLOCR-Lite weights. Not an official NDL product."
+readme = "README.md"
+authors = [
+    { name = "nohikomiso", email = "nohikomiso@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "numpy",
+    "onnxruntime-gpu[cuda,cudnn]",
+    "pillow",
+    "pyturbojpeg",
+    "pyyaml",
+    "ujson",
+]
+
+[project.scripts]
+ndlocr-nextgen = "ndlocr_nextgen:main"
+ndlocr-lite-fastgpu = "ndlocr_nextgen:main"
+
+[build-system]
+requires = ["uv_build>=0.12.22,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "ndlocr_nextgen"

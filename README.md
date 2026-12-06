@@ -1,0 +1,180 @@
+# NDLOCR-Lite fastGPU
+
+国立国会図書館の [NDLOCR-Lite](https://github.com/ndl-lab/ndlocr-lite) が公開している学習済み ONNX モデルを、NVIDIA GPU と Python 3.14 Free-Threaded（`3.14t`）上で高速推論する OCR エンジンです。
+
+> **Note:** 本リポジトリは国立国会図書館の公式ソフトウェアではありません。本家のフォークではなく、推論パイプラインを GPU・並列実行向けに独自実装したものです。
+
+## 主な特徴
+
+- **GPU 推論の最適化**: レイアウト検出（DEIMv2）と文字認識（PARSeq 3 段カスケード）を ONNX Runtime CUDA で実行
+- **4 段パイプライン並列**: 画像読み込み・GPU 検出・CPU 切り出し / 読み順解析・GPU 認識を Python 3.14t（GIL なし）で並列処理
+- **脱 XML のインメモリ処理**: 薄い C++ OpenCV ラッパー（`libfast_cv.so`）と NumPy ベースの Recursive XY-Cut により、中間ファイルや XML 変換のオーバーヘッドを削減
+- **構造化出力**: 本文行の読み順解決に加え、柱（`headers`）・ノンブル（`footers`）・図版（`figures`）・広告（`ads`）などの領域情報を保持
+
+## ベンチマーク
+
+文庫本 1 冊分（350 ページ）のスキャン画像を、同一マシン・同一モデルで一括処理した比較結果です。
+
+| 項目 | 本家 NDLOCR-Lite（CUDA・1 プロセス） | NDLOCR-Lite fastGPU |
+|---|---:|---:|
+| 350 ページの合計 | 574 秒（約 9 分半） | **40 秒** |
+| 1 ページあたり | 1.64 秒 | **0.114 秒** |
+
+<details>
+<summary>計測環境・条件</summary>
+
+- **計測日**: 2026 年 12 月 6 日
+- **環境**: Ubuntu 24.04 / Core i5-13400 / RAM 64GB / GeForce RTX 5060 Ti 16GB
+- **使用モデル**: 国立国会図書館 NDLOCR-Lite `1.4.0` 配布モデル（両者同一）
+- **計測範囲**: プロセス起動から全 350 ページの処理完了まで（実測値は GPU や画像解像度に依存します）
+
+</details>
+
+## 動作要件
+
+- **OS**: Ubuntu 24.04（Linux）
+- **GPU**: CUDA 対応 NVIDIA GPU（NVIDIA ドライバ導入済み）
+- **Python**: Python 3.14 Free-Threaded（`3.14t`）— [uv](https://docs.astral.sh/uv/) でインストールします
+- **システムパッケージ**: `build-essential`, `pkg-config`, `libopencv-dev`（任意高速化: `libturbojpeg`, `libturbojpeg0-dev`）
+
+## セットアップ
+
+### 1. リポジトリ取得とシステムパッケージの導入
+
+```bash
+git clone https://github.com/nohikomiso/ndlocr-lite-fastgpu.git
+cd ndlocr-lite-fastgpu
+
+sudo apt update
+sudo apt install -y build-essential pkg-config libopencv-dev libturbojpeg libturbojpeg0-dev
+```
+
+`libturbojpeg` は JPEG デコード高速化用の任意パッケージです。未導入の場合は Pillow へフォールバックします。
+
+### 2. Python 環境と依存パッケージの同期
+
+`.python-version` に `3.14t` が指定されているため、`uv sync` で Python 3.14t の導入・`.venv` 作成・CUDA/cuDNN ランタイムを含む依存パッケージのインストールがまとめて完了します。
+
+```bash
+uv sync
+```
+
+### 3. 公式モデルの取得とネイティブライブラリのビルド
+
+```bash
+uv run python scripts/fetch_official_models.py
+bash scripts/build_fast_cv.sh
+```
+
+- `fetch_official_models.py`: 取得前にモデル配布元とライセンス（CC BY 4.0）の確認が表示されます。同意する場合は `yes` を入力してください（確認を省略する場合は `--yes`）。取得されたファイルは `models/official/` に保存されます。
+- `build_fast_cv.sh`: 行画像の回転・リサイズ用ラッパー `build/libfast_cv.so` をビルドします。
+
+## 使い方
+
+> **Note:** パッケージ・リポジトリ名は `ndlocr-lite-fastgpu` ですが、Python のインポート名は `ndlocr_nextgen` です。コマンド実行時は `uv run ...`（または `source .venv/bin/activate` 後の直接実行）を使用します。
+
+### クイックスタート（CLI でサンプル画像を試す）
+
+同梱のサンプル画像（`examples/samples/`）を使って、コードを書かずにすぐ OCR を試せます。
+
+```bash
+# 1 枚を OCR して標準出力へ表示
+uv run ndlocr-nextgen --sourceimg examples/samples/sample_vertical.png
+
+# フォルダ内の画像を一括並列 OCR して .txt / .json を出力
+uv run ndlocr-nextgen --sourcedir examples/samples --output /tmp/ndlocr_out
+```
+
+段階的なハンズオン（`.txt` / `.json` の見方、Python 組込、図版クロップ）は **[チュートリアル（`docs/tutorial.md`）](docs/tutorial.md)** と `examples/` を参照してください。
+
+- `examples/01_single_page.py`: 1 ページ OCR の最小構成
+- `examples/02_batch_parallel.py`: ディレクトリ一括並列 OCR
+- `examples/03_layout_and_figures.py`: 柱・ノンブル分離、図版切り出し、JSONL 出力
+
+### 単体テスト（レイアウト・JSON 出力）
+
+GPU や外部データセットを使わないテストは `tests/` にあります。実行例は [tests/README.md](tests/README.md) を参照してください。
+
+### Python ライブラリとして 1 ページを OCR する（`NextGenOCRPipeline`）
+
+```python
+from ndlocr_nextgen.pipeline import NextGenOCRPipeline
+
+pipeline = NextGenOCRPipeline()
+result = pipeline.process_image("page.png")
+
+print(result.full_text)
+for line in result.lines:
+    print(line.reading_order, line.box.as_tuple(), line.text)
+```
+
+上記を `ocr.py` として保存した場合：
+
+```bash
+uv run python ocr.py
+```
+
+### 複数ページを並列処理する（`ParallelNextGenPipeline`）
+
+書籍スキャンなど多数のページをまとめて処理する場合は、4 段パイプライン並列版を使用します。
+
+```python
+from pathlib import Path
+from ndlocr_nextgen.pipeline_parallel import ParallelNextGenPipeline
+
+pipeline = ParallelNextGenPipeline(
+    rec_threads=4,
+    crop_workers=4,
+    queue_size=8,
+)
+pages = sorted(Path("scans").glob("*.png"))
+results = pipeline.process_pages(pages)
+
+for res in results:
+    print(f"=== {res.image_name} ({len(res.lines)} lines) ===")
+    print(res.full_text)
+```
+
+### 主な戻り値（`PageResult`）
+
+- `result.full_text`: 読み順（Recursive XY-Cut）で並べた本文テキスト（改行区切り）
+- `result.lines`: `TextLine` のリスト（`text`, `box`, `confidence`, `is_vertical`, `reading_order`）
+- `result.detail`: `NextGenPageDetail`（本文行に加え、`headers`, `footers`, `figures`, `ads`, `blocks` を保持）
+
+## 環境変数（モデルパスの変更）
+
+モデルの配置先を標準の `models/official/` から変更する場合のみ設定してください。
+
+| 変数名 | 既定値 / 役割 |
+|---|---|
+| `NDLOCR_DEIM_ONNX` | レイアウト検出モデル（`models/official/deim-s-1024x1024.onnx`）のパス |
+| `NDLOCR_CHARSET` | 文字表（`models/official/NDLmoji.yaml`）のパス |
+| `NDLOCR_PARSEQ_DIR` | 文字認識用 PARSeq ONNX 3 モデルを格納したディレクトリ |
+| `NDLOCR_PARSEQ_PROFILE` | `official`（既定）または独自配置先 `ft_v1`（`models/parseq_ft_v1/`） |
+
+## 処理フローと技術補足
+
+1. **画像読み込み**: PyTurboJPEG（JPEG 時・導入済みの場合）または Pillow で RGB 配列へ展開
+2. **レイアウト・行検出（GPU）**: DEIMv2 により本文行・タイトル・柱・ノンブル・図版などを検出
+3. **切り出しと読み順解決（CPU）**: NumPy ベースの Recursive XY-Cut で読み順を決定し、`libfast_cv.so` で回転・リサイズを実行
+4. **文字認識（GPU）**: 予測文字数に応じて 3 種の PARSeq ONNX（30 / 50 / 100 文字枠）をカスケード実行
+
+<details>
+<summary>実装上の補足（モデルタグ固定・OpenCV ラッパー・CUDA ライブラリパス）</summary>
+
+- **モデルタグを `1.4.0` に固定している理由**: `ndl-lab/ndlocr-lite` の `2.0.0` 以降は ONNX ファイル名が変更されているため、`fetch_official_models.py` は本ランタイムが参照するファイル名と一致する `1.4.0` から必要な 5 ファイルのみを取得します。
+- **`build/libfast_cv.so` をビルドする理由**: Python 3.14t 向けに OpenCV の Python パッケージをソースビルドする手間を避けるため、Ubuntu の `libopencv-dev` を `ctypes` 経由で呼び出す最小 C++ ラッパー（`src/native/fast_cv.cpp`）を使用しています。
+- **CUDA 共有ライブラリが見つからないエラーが出る場合**: 既定では `onnxruntime-gpu[cuda,cudnn]` と起動時の `onnxruntime.preload_dlls()` により自動でロードされます。環境依存で認識されない場合のみ、`LD_LIBRARY_PATH` に `.venv/lib/python3.14t/site-packages/nvidia/*/lib` を追加してください。
+
+</details>
+
+## ライセンスとクレジット
+
+- **ソースコード**: [MIT License](LICENSE)
+- **学習済みモデル・文字表（`NDLmoji.yaml`）**: 国立国会図書館による [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja)（本リポジトリには同梱していません。モデルを再配布する場合は著作権表示・ライセンス・改変の有無・配布元 URL を明記してください）
+
+### 参照
+
+- [ndl-lab/ndlocr-lite](https://github.com/ndl-lab/ndlocr-lite)（国立国会図書館）
+- DEIMv2: Shihua Huang, Yongjie Hou, Longfei Liu, Xuanlong Yu, Xi Shen. arXiv:2509.20787
+- PARSeq: Darwin Bautista, Rowel Atienza. arXiv:2207.06966
