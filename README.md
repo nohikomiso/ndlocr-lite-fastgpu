@@ -2,19 +2,19 @@
 
 **日本語** | [English](README.en.md)
 
-[![Python 3.14t](https://img.shields.io/badge/Python-3.14t_(free--threaded)-3776AB?logo=python&logoColor=white)](.python-version)
+[![Python 3.14](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)](.python-version)
 [![ONNX Runtime CUDA](https://img.shields.io/badge/ONNX_Runtime-CUDA-76B900?logo=nvidia&logoColor=white)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-国立国会図書館の [NDLOCR-Lite](https://github.com/ndl-lab/ndlocr-lite) が公開している学習済み ONNX モデルを、NVIDIA GPU と Python 3.14 Free-Threaded（`3.14t`）上で高速推論する OCR エンジンです。
+国立国会図書館の [NDLOCR-Lite](https://github.com/ndl-lab/ndlocr-lite) が公開している学習済み ONNX モデルを、NVIDIA GPU と Python 3.14 上で高速推論する OCR エンジンです。
 
 > **Note:** 本リポジトリは国立国会図書館の公式ソフトウェアではありません。本家のフォークではなく、推論パイプラインを GPU・並列実行向けに独自実装したものです。
 
 ## 主な特徴
 
 - **GPU 推論の最適化**: レイアウト検出（DEIMv2）と文字認識（PARSeq 3 段カスケード）を ONNX Runtime CUDA で実行
-- **4 段パイプライン並列**: 画像読み込み・GPU 検出・CPU 切り出し / 読み順解析・GPU 認識を Python 3.14t（GIL なし）で並列処理
-- **脱 XML のインメモリ処理**: 薄い C++ OpenCV ラッパー（`libfast_cv.so`）と NumPy ベースの Recursive XY-Cut により、中間ファイルや XML 変換のオーバーヘッドを削減
+- **4 段パイプライン並列**: 画像読み込み・GPU 検出・CPU 切り出し / 読み順解析・GPU 認識をマルチスレッドで並列処理（ONNX Runtime / OpenCV / NumPy は C/C++ 側で GIL を解放）
+- **脱 XML のインメモリ処理**: `opencv-python-headless` と NumPy ベースの Recursive XY-Cut により、中間ファイルや XML 変換のオーバーヘッドを削減
 - **構造化出力**: 本文行の読み順解決に加え、柱（`headers`）・ノンブル（`footers`）・図版（`figures`）・広告（`ads`）などの領域情報を保持
 
 ## ベンチマーク
@@ -40,40 +40,39 @@
 
 - **OS**: Ubuntu 24.04（Linux）
 - **GPU**: CUDA 対応 NVIDIA GPU（NVIDIA ドライバ導入済み）
-- **Python**: Python 3.14 Free-Threaded（`3.14t`）— [uv](https://docs.astral.sh/uv/) でインストールします
-- **システムパッケージ**: `build-essential`, `pkg-config`, `libopencv-dev`（任意高速化: `libturbojpeg`, `libturbojpeg0-dev`）
+- **Python**: Python 3.14 — [uv](https://docs.astral.sh/uv/) で自動導入します
+- **任意高速化パッケージ**: `libturbojpeg`, `libturbojpeg0-dev`（未導入時は Pillow へフォールバック。C++ コンパイラや `libopencv-dev` は不要です）
 
 ## セットアップ
 
-### 1. リポジトリ取得とシステムパッケージの導入
+### 1. リポジトリ取得
 
 ```bash
 git clone https://github.com/nohikomiso/ndlocr-lite-fastgpu.git
 cd ndlocr-lite-fastgpu
-
-sudo apt update
-sudo apt install -y build-essential pkg-config libopencv-dev libturbojpeg libturbojpeg0-dev
 ```
 
-`libturbojpeg` は JPEG デコード高速化用の任意パッケージです。未導入の場合は Pillow へフォールバックします。
+（任意）JPEG デコードをさらに高速化したい場合のみシステムパッケージを導入します：
+
+```bash
+sudo apt update && sudo apt install -y libturbojpeg libturbojpeg0-dev
+```
 
 ### 2. Python 環境と依存パッケージの同期
 
-`.python-version` に `3.14t` が指定されているため、`uv sync` で Python 3.14t の導入・`.venv` 作成・CUDA/cuDNN ランタイムを含む依存パッケージのインストールがまとめて完了します。
+`.python-version` に `3.14` が指定されているため、`uv sync` で Python 3.14 の導入・`.venv` 作成・CUDA/cuDNN ランタイムおよび `opencv-python-headless` を含む依存パッケージのインストールがまとめて完了します。
 
 ```bash
 uv sync
 ```
 
-### 3. 公式モデルの取得とネイティブライブラリのビルド
+### 3. 公式モデルの取得
 
 ```bash
 uv run python scripts/fetch_official_models.py
-bash scripts/build_fast_cv.sh
 ```
 
 - `fetch_official_models.py`: 取得前にモデル配布元とライセンス（CC BY 4.0）の確認が表示されます。同意する場合は `yes` を入力してください（確認を省略する場合は `--yes`）。取得されたファイルは `models/official/` に保存されます。
-- `build_fast_cv.sh`: 行画像の回転・リサイズ用ラッパー `build/libfast_cv.so` をビルドします。
 
 ### 4. （任意）ライトノベル向け微調整モデル（`ft_v1`）の取得
 
@@ -176,15 +175,14 @@ for res in results:
 
 1. **画像読み込み**: PyTurboJPEG（JPEG 時・導入済みの場合）または Pillow で RGB 配列へ展開
 2. **レイアウト・行検出（GPU）**: DEIMv2 により本文行・タイトル・柱・ノンブル・図版などを検出
-3. **切り出しと読み順解決（CPU）**: NumPy ベースの Recursive XY-Cut で読み順を決定し、`libfast_cv.so` で回転・リサイズを実行
+3. **切り出しと読み順解決（CPU）**: NumPy ベースの Recursive XY-Cut で読み順を決定し、OpenCV（`cv2`）で回転・リサイズを実行
 4. **文字認識（GPU）**: 予測文字数に応じて 3 種の PARSeq ONNX（30 / 50 / 100 文字枠）をカスケード実行
 
 <details>
-<summary>実装上の補足（モデルタグ固定・OpenCV ラッパー・CUDA ライブラリパス）</summary>
+<summary>実装上の補足（モデルタグ固定・CUDA ライブラリパス）</summary>
 
 - **モデルタグを `1.4.0` に固定している理由**: `ndl-lab/ndlocr-lite` の `2.0.0` 以降は ONNX ファイル名が変更されているため、`fetch_official_models.py` は本ランタイムが参照するファイル名と一致する `1.4.0` から必要な 5 ファイルのみを取得します。
-- **`build/libfast_cv.so` をビルドする理由**: Python 3.14t 向けに OpenCV の Python パッケージをソースビルドする手間を避けるため、Ubuntu の `libopencv-dev` を `ctypes` 経由で呼び出す最小 C++ ラッパー（`src/native/fast_cv.cpp`）を使用しています。
-- **CUDA 共有ライブラリが見つからないエラーが出る場合**: 既定では `onnxruntime-gpu[cuda,cudnn]` と起動時の `onnxruntime.preload_dlls()` により自動でロードされます。環境依存で認識されない場合のみ、`LD_LIBRARY_PATH` に `.venv/lib/python3.14t/site-packages/nvidia/*/lib` を追加してください。
+- **CUDA 共有ライブラリが見つからないエラーが出る場合**: 既定では `onnxruntime-gpu[cuda,cudnn]` と起動時の `onnxruntime.preload_dlls()` により自動でロードされます。環境依存で認識されない場合のみ、`LD_LIBRARY_PATH` に `.venv/lib/python3.14/site-packages/nvidia/*/lib` を追加してください。
 
 </details>
 

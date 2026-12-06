@@ -206,13 +206,6 @@ def build_parser() -> argparse.ArgumentParser:
 def _check_runtime_prerequisites(profile: str | None) -> str | None:
     from ndlocr_nextgen.paths import charset_path, deim_model_path
 
-    root = Path(__file__).resolve().parent.parent.parent
-    fast_cv = root / "build" / "libfast_cv.so"
-    if not fast_cv.is_file():
-        return (
-            f"Native OpenCV wrapper not found: {fast_cv}\n"
-            "Run: bash scripts/build_fast_cv.sh"
-        )
     deim = deim_model_path()
     charset = charset_path()
     if not deim.is_file() or not charset.is_file():

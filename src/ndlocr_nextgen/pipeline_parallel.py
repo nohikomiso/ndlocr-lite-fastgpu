@@ -69,13 +69,13 @@ class PreparedCropsPage:
 
 
 class ParallelNextGenPipeline:
-    """4-Stage Parallel Pipelined OCR Engine for Python 3.14 Free-Threaded (nogil).
+    """4-Stage Parallel Pipelined OCR Engine on CUDA and OpenCV.
 
     Stages:
     1. Prefetch Stage (I/O thread): Asynchronously decodes images using PyTurboJPEG/PIL.
     2. Detection Stage (GPU/DEIM): Fast batch=1 layout & text line detection on CUDA.
     3. Crop & Layout Stage (CPU ThreadPool): Parallel multi-core cropping,
-       Recursive XY-Cut layout resolution, and C++ fast_cv processing.
+       Recursive XY-Cut layout resolution, and OpenCV preprocessing.
     4. Recognition Stage (PARSeq Cascade): Parallel multi-threaded recognition on CUDA.
     """
 

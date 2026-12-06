@@ -8,7 +8,6 @@
 
 1. `uv sync`
 2. `uv run python scripts/fetch_official_models.py`
-3. `bash scripts/build_fast_cv.sh`
 
 まず CLI のヘルプが表示できれば準備完了です。
 
@@ -107,7 +106,7 @@ uv run python examples/01_single_page.py path/to/your_page.png
 uv run python examples/02_batch_parallel.py
 ```
 
-`ParallelNextGenPipeline` は「画像読み込み → GPU 行検出 → CPU 切り出し/XY-Cut → GPU 文字認識」を 4 スレッド段で並列化し、Python 3.14t（GIL なし）環境で高いスループットを引き出します。
+`ParallelNextGenPipeline` は「画像読み込み → GPU 行検出 → CPU 切り出し/XY-Cut → GPU 文字認識」を 4 スレッド段で並列化し、高いスループットを引き出します。
 
 ---
 
@@ -145,7 +144,5 @@ uv run python examples/03_layout_and_figures.py
 
 - **`Official NDLOCR-Lite weights or charset file not found` が出る**:
   `uv run python scripts/fetch_official_models.py` を実行して `models/official/` にモデルを保存してください。
-- **`Native OpenCV wrapper not found` が出る**:
-  `bash scripts/build_fast_cv.sh` を実行して `build/libfast_cv.so` をビルドしてください。
 - **`libcudnn.so` が見つからない等、GPU でエラーになる**:
-  通常は `onnxruntime.preload_dlls()` により自動解決されますが、環境依存で失敗する場合は `LD_LIBRARY_PATH` に `.venv/lib/python3.14t/site-packages/nvidia/*/lib` を追加してください。
+  通常は `onnxruntime.preload_dlls()` により自動解決されますが、環境依存で失敗する場合は `LD_LIBRARY_PATH` に `.venv/lib/python3.14/site-packages/nvidia/*/lib` を追加してください。

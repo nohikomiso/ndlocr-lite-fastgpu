@@ -41,8 +41,8 @@ def resolve_parseq_model_dir(
 class PurePARSeqRecognizer:
     """Pure PARSeq recognizer supporting 30/50/100 tier cascading.
 
-    Free from XML/ElementTree, using fast native C++ resize/rotation and
-    multi-threaded execution without GIL contention in Python 3.14t.
+    Free from XML/ElementTree, using OpenCV resize/rotation and
+    multi-threaded ONNX Runtime execution on CUDA.
     """
 
     def __init__(

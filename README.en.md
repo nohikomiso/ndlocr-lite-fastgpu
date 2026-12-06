@@ -2,19 +2,19 @@
 
 [日本語](README.md) | **English**
 
-[![Python 3.14t](https://img.shields.io/badge/Python-3.14t_(free--threaded)-3776AB?logo=python&logoColor=white)](.python-version)
+[![Python 3.14](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)](.python-version)
 [![ONNX Runtime CUDA](https://img.shields.io/badge/ONNX_Runtime-CUDA-76B900?logo=nvidia&logoColor=white)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-A high-throughput GPU inference engine for the pretrained ONNX weights published by Japan's National Diet Library ([NDLOCR-Lite](https://github.com/ndl-lab/ndlocr-lite)), built for NVIDIA GPUs and Python 3.14 Free-Threaded (`3.14t`).
+A high-throughput GPU inference engine for the pretrained ONNX weights published by Japan's National Diet Library ([NDLOCR-Lite](https://github.com/ndl-lab/ndlocr-lite)), built for NVIDIA GPUs and Python 3.14.
 
 > **Note:** This repository is **not** an official National Diet Library project or a fork of `ndl-lab/ndlocr-lite`. It is an independent inference pipeline re-implemented for GPU execution and multi-stage parallelism.
 
 ## Key Features
 
 - **GPU-Accelerated Inference**: Runs layout/line detection (DEIMv2) and text recognition (3-stage PARSeq cascade) via ONNX Runtime CUDA.
-- **4-Stage Free-Threaded Pipeline**: Overlaps image decoding, GPU detection, CPU cropping + reading-order resolution, and GPU recognition concurrently without the GIL on Python `3.14t`.
-- **In-Memory Processing (No XML Overhead)**: Replaces intermediate XML files with a minimal C++ OpenCV wrapper (`libfast_cv.so`) and a NumPy-based Recursive XY-Cut solver.
+- **4-Stage Parallel Pipeline**: Overlaps image decoding, GPU detection, CPU cropping + reading-order resolution, and GPU recognition across worker threads (ONNX Runtime, OpenCV, and NumPy release the GIL in C/C++).
+- **In-Memory Processing (No XML Overhead)**: Replaces intermediate XML files with `opencv-python-headless` and a NumPy-based Recursive XY-Cut solver.
 - **Structured Layout Output**: Separates running headers (`headers`), page numbers (`footers`), figures (`figures`), and advertisements (`ads`) alongside reading-ordered body text.
 
 ## Benchmark
@@ -40,40 +40,39 @@ End-to-end comparison on a full 350-page paperback book scan using the exact sam
 
 - **OS**: Ubuntu 24.04 (Linux)
 - **GPU**: CUDA-capable NVIDIA GPU with drivers installed
-- **Python**: Python 3.14 Free-Threaded (`3.14t`) — installed automatically via [uv](https://docs.astral.sh/uv/)
-- **System packages**: `build-essential`, `pkg-config`, `libopencv-dev` (optional speedup: `libturbojpeg`, `libturbojpeg0-dev`)
+- **Python**: Python 3.14 — installed automatically via [uv](https://docs.astral.sh/uv/)
+- **Optional speedup**: `libturbojpeg`, `libturbojpeg0-dev` (falls back to Pillow if omitted; no C++ compiler or `libopencv-dev` is required)
 
 ## Setup
 
-### 1. Clone and install system packages
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/nohikomiso/ndlocr-lite-fastgpu.git
 cd ndlocr-lite-fastgpu
-
-sudo apt update
-sudo apt install -y build-essential pkg-config libopencv-dev libturbojpeg libturbojpeg0-dev
 ```
 
-`libturbojpeg` is optional for faster JPEG decoding; if omitted, the loader falls back to Pillow.
+(Optional) Install `libturbojpeg` only if you want faster JPEG decoding:
+
+```bash
+sudo apt update && sudo apt install -y libturbojpeg libturbojpeg0-dev
+```
 
 ### 2. Sync Python environment and dependencies
 
-Because `.python-version` pins `3.14t`, `uv sync` installs Python 3.14 free-threaded, creates `.venv`, and pulls CUDA/cuDNN-enabled ONNX Runtime dependencies:
+Because `.python-version` pins `3.14`, `uv sync` installs Python 3.14, creates `.venv`, and pulls CUDA/cuDNN-enabled ONNX Runtime and `opencv-python-headless`:
 
 ```bash
 uv sync
 ```
 
-### 3. Fetch official ONNX weights and build the native wrapper
+### 3. Fetch official ONNX weights
 
 ```bash
 uv run python scripts/fetch_official_models.py
-bash scripts/build_fast_cv.sh
 ```
 
 - `fetch_official_models.py`: Displays the upstream source and license (CC BY 4.0) before downloading into `models/official/`. Type `yes` to confirm (or pass `--yes` for non-interactive runs).
-- `build_fast_cv.sh`: Compiles `build/libfast_cv.so` for fast line rotation and resizing.
 
 ### 4. (Optional) Fetch fine-tuned PARSeq weights (`ft_v1`)
 
@@ -175,15 +174,14 @@ Set these only when overriding the default `models/official/` paths:
 
 1. **Image Decode**: PyTurboJPEG (when available for JPEG) or Pillow to RGB array.
 2. **Layout &amp; Line Detection (GPU)**: DEIMv2 detects body lines, titles, headers, footers, figures, etc.
-3. **Cropping &amp; Reading Order (CPU)**: NumPy Recursive XY-Cut computes reading order; `libfast_cv.so` rotates and resizes crops.
+3. **Cropping &amp; Reading Order (CPU)**: NumPy Recursive XY-Cut computes reading order; OpenCV (`cv2`) rotates and resizes crops.
 4. **Text Recognition (GPU)**: Routes each line crop to the 30 / 50 / 100-character PARSeq ONNX model based on predicted character count.
 
 <details>
-<summary>Implementation notes (pinned model tag, OpenCV wrapper, CUDA preload)</summary>
+<summary>Implementation notes (pinned model tag, CUDA preload)</summary>
 
 - **Why weights are fetched from tag `1.4.0`**: `ndl-lab/ndlocr-lite` changed ONNX filenames in `2.0.0+`, so `fetch_official_models.py` pulls the 5 matching files from `1.4.0`.
-- **Why `build/libfast_cv.so` is used**: Avoids building `opencv-python` from source for Python `3.14t` by calling system `libopencv-dev` through a tiny `ctypes` C++ wrapper (`src/native/fast_cv.cpp`).
-- **If CUDA shared libraries fail to load**: `onnxruntime.preload_dlls()` normally loads the wheel-bundled CUDA/cuDNN libraries automatically. If your environment still cannot locate them, prepend `.venv/lib/python3.14t/site-packages/nvidia/*/lib` to `LD_LIBRARY_PATH`.
+- **If CUDA shared libraries fail to load**: `onnxruntime.preload_dlls()` normally loads the wheel-bundled CUDA/cuDNN libraries automatically. If your environment still cannot locate them, prepend `.venv/lib/python3.14/site-packages/nvidia/*/lib` to `LD_LIBRARY_PATH`.
 
 </details>
 
